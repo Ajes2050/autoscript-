@@ -1,0 +1,84 @@
+diff --git a/crates/slipstream-server/src/server.rs b/crates/slipstream-server/src/server.rs
+index 0eca10d..e695b34 100644
+--- a/crates/slipstream-server/src/server.rs
++++ b/crates/slipstream-server/src/server.rs
+@@ -6,9 +6,10 @@ use slipstream_core::{
+ use slipstream_dns::{encode_response, Question, Rcode, ResponseParams};
+ use slipstream_ffi::picoquic::{
+     picoquic_cnx_t, picoquic_create, picoquic_current_time, picoquic_delete_cnx,
+-    picoquic_get_first_cnx, picoquic_get_next_cnx, picoquic_prepare_packet_ex, picoquic_quic_t,
+-    slipstream_has_ready_stream, slipstream_is_flow_blocked, slipstream_server_cc_algorithm,
+-    PICOQUIC_MAX_PACKET_SIZE, PICOQUIC_PACKET_LOOP_RECV_MAX,
++    picoquic_get_cnx_state, picoquic_get_first_cnx, picoquic_get_next_cnx,
++    picoquic_prepare_packet_ex, picoquic_quic_t, picoquic_state_enum, slipstream_has_ready_stream,
++    slipstream_is_flow_blocked, slipstream_server_cc_algorithm, PICOQUIC_MAX_PACKET_SIZE,
++    PICOQUIC_PACKET_LOOP_RECV_MAX,
+ };
+ use slipstream_ffi::{
+     configure_quic_with_custom, socket_addr_to_storage, take_crypto_errors, QuicGuard,
+@@ -17,6 +18,7 @@ use socket2::{Domain, Protocol, SockAddr, Socket, Type};
+ use std::collections::HashMap;
+ use std::ffi::CString;
+ use std::fmt;
++use std::io::{self, Write};
+ use std::net::SocketAddr;
+ use std::path::Path;
+ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+@@ -43,6 +45,8 @@ pub(crate) const DEFAULT_TCP_RCVBUF_BYTES: usize = 256 * 1024;
+ pub(crate) const TARGET_WRITE_COALESCE_DEFAULT_BYTES: usize = 256 * 1024;
+ const FLOW_BLOCKED_LOG_INTERVAL_US: u64 = 1_000_000;
+ const HEALTH_LOG_INTERVAL: Duration = Duration::from_secs(300);
++const TUNNEL_COUNT_INTERVAL: Duration = Duration::from_secs(1);
++const TUNNEL_COUNT_HEARTBEAT: Duration = Duration::from_secs(10);
+ const WATCHDOG_STALE_SECS: u64 = 30;
+ const WATCHDOG_CHECK_INTERVAL: Duration = Duration::from_secs(5);
+ 
+@@ -400,6 +404,8 @@ pub async fn run_server(config: &ServerConfig) -> Result<i32, ServerError> {
+     let mut last_idle_gc = Instant::now();
+     let mut last_flow_block_log_at: u64 = 0;
+     let mut last_health_log = Instant::now();
++    let mut last_tunnel_sample = None;
++    let mut last_tunnel_report = None;
+     let watchdog = Watchdog::spawn();
+ 
+     loop {
+@@ -495,6 +501,18 @@ pub async fn run_server(config: &ServerConfig) -> Result<i32, ServerError> {
+         maybe_report_command_stats(state_ptr);
+ 
+         watchdog.set_phase(S_PHASE_HEALTH_LOG);
++        if last_tunnel_sample
++            .is_none_or(|sample| now.duration_since(sample) >= TUNNEL_COUNT_INTERVAL)
++        {
++            last_tunnel_sample = Some(now);
++            let count = count_ready_tunnels(quic);
++            if last_tunnel_report.is_none_or(|(reported_at, previous)| {
++                count != previous || now.duration_since(reported_at) >= TUNNEL_COUNT_HEARTBEAT
++            }) && writeln!(io::stdout().lock(), "ITZDAJOHN_QUIC_TUNNELS={count}").is_ok()
++            {
++                last_tunnel_report = Some((now, count));
++            }
++        }
+         if now.duration_since(last_health_log) >= HEALTH_LOG_INTERVAL {
+             last_health_log = now;
+             let active = collect_active_connections(quic);
+@@ -695,6 +713,20 @@ fn collect_active_connections(quic: *mut picoquic_quic_t) -> HashMap<usize, *mut
+     active
+ }
+ 
++fn count_ready_tunnels(quic: *mut picoquic_quic_t) -> usize {
++    let mut count = 0;
++    let mut connection = unsafe { picoquic_get_first_cnx(quic) };
++    while !connection.is_null() {
++        if unsafe { picoquic_get_cnx_state(connection) }
++            == picoquic_state_enum::picoquic_state_ready
++        {
++            count += 1;
++        }
++        connection = unsafe { picoquic_get_next_cnx(connection) };
++    }
++    count
++}
++
+ fn prune_and_collect_idle<T>(
+     last_seen: &mut HashMap<usize, Instant>,
+     active: &HashMap<usize, T>,
