@@ -9,10 +9,10 @@ Open **DNS Tunnel Manager → 28** on a VPS with healthy Parallel DNS and a work
 | Slipstream + SOCKS5 | Use a client that supports SOCKS5 username/password authentication over Slipstream. Each profile gets its own generated password and loopback proxy. This mode needs the panel's Xray binary. |
 
 1. **Create profile** with the mode your app supports. You can create all three modes for the same name and give the user separate profiles to choose from.
-2. **Export client settings** for that name and mode. Share the root-only file securely. Copy the exact **Tunnel domain** into the app. All modes use DNS on UDP/53; the export contains the public Slipstream TLS certificate, not the private key. The SOCKS5 export also contains its username and password.
+2. Choose **Show and export client settings** for that name and mode in an interactive terminal. Copy the displayed **Tunnel domain** into the app or share the saved root-only file securely. All modes use DNS on UDP/53. Both outputs include the public Slipstream TLS certificate, not the private key. The SOCKS5 profile also shows its dedicated username and password.
 3. **Delete profile** to revoke that endpoint without changing other profiles or deleting any SSH login. Recreating it issues a fresh hostname and, for SOCKS5, a fresh password. `Running` in the profile list means the backend is running, not that a phone is connected.
 
-The panel generates names such as `alice-8fc1b779874da310.u-slip.slip.example.org` under your existing plain Slipstream delegation. No per-user Cloudflare record is needed. The shared profiles in options 22 and 26 still work. Remove per-user profiles before changing the plain Slipstream domain.
+The panel generates names such as `alice-8fc1b779874da310.u-slip.slip.example.org` under your existing plain Slipstream delegation. No per-user Cloudflare record is needed. Option 26 is only for shared profiles, which need their own delegated hostnames. You do not need to configure option 26 before using option 28. Remove per-user profiles before changing the plain Slipstream domain.
 
 Creation and deletion briefly restart the shared DNS frontend, not the other tunnel backends. Keep UDP ports `15500–15563` blocked from external access, especially with the C Slipstream server, which has no loopback bind flag. Do not expose the dedicated SOCKS5 TCP ports (`15600–15663`) publicly.
 
