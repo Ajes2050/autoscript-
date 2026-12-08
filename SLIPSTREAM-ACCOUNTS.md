@@ -8,7 +8,7 @@ Open **DNS Tunnel Manager → 28** on a VPS with healthy Parallel DNS and a work
 | Slipstream + SSH | Use a client that supports SSH over Slipstream. Verify the SSH host key and use your existing panel SSH username and password. The profile is not restricted to one SSH username. |
 | Slipstream + SOCKS5 | Use a client that supports SOCKS5 username/password authentication over Slipstream. Each profile gets its own generated password and loopback proxy. This mode needs the panel's Xray binary. |
 
-1. **Create profile** with the mode your app supports. You can create all three modes for the same name and give the user separate profiles to choose from.
+1. **Create profile** with the mode your app supports. You can create all three modes for the same name and give the user separate profiles to choose from. Press `y` to confirm creation or deletion, or Enter to cancel.
 2. Choose **Show and export client settings** for that name and mode in an interactive terminal. Copy the displayed **Tunnel domain** into the app or share the saved root-only file securely. All modes use DNS on UDP/53. Both outputs include the public Slipstream TLS certificate, not the private key. The SOCKS5 profile also shows its dedicated username and password.
 3. **Delete profile** to revoke that endpoint without changing other profiles or deleting any SSH login. Recreating it issues a fresh hostname and, for SOCKS5, a fresh password. `Running` in the profile list means the backend is running, not that a phone is connected.
 
