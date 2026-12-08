@@ -1,9 +1,9 @@
 format=1
 channel=public
-version=5.6.57
-amd64_url=https://raw.githubusercontent.com/Ajes2050/autoscript-/v5.6.57/dajohn-public
-amd64_sha256=3769b1f5823414ee4d0fe2ac21ceb8d755d9cb64cdccf59f40d05345c7362b1b
-amd64_size=4321440
-arm64_url=https://raw.githubusercontent.com/Ajes2050/autoscript-/v5.6.57/dajohn-public-arm64
-arm64_sha256=a8e6be8d69ca06ac7d6da1fb400c043607cf8e5cc6d5521eafc2069071e94528
+version=5.6.58
+amd64_url=https://raw.githubusercontent.com/Ajes2050/autoscript-/v5.6.58/dajohn-public
+amd64_sha256=fd137a7a2ce7e7bfc37d6c748b09a5302e752d4a7a10a95821be182cea23054f
+amd64_size=4325536
+arm64_url=https://raw.githubusercontent.com/Ajes2050/autoscript-/v5.6.58/dajohn-public-arm64
+arm64_sha256=27c75c622ee6c4047834ba6ab1050418a076fc009d187c7d0eea5aaf2b114a9d
 arm64_size=4260000
